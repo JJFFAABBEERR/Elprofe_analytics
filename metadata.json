@@ -1,0 +1,6 @@
+{
+  "name": "El Profe Analytics",
+  "description": "Plataforma táctica de fútbol en tiempo real para móvil iOS y web: captura en vivo, mapas de calor, redes de pases, estadísticas y reportes con IA.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

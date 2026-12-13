@@ -1,0 +1,195 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated workspace owner profile and role.",
+      "type": "object",
+      "properties": {
+        "uid": {"type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$"},
+        "nombre": {"type": "string", "maxLength": 120},
+        "correo": {"type": "string", "maxLength": 160},
+        "rol": {
+          "type": "string",
+          "enum": ["Super Administrador", "Administrador", "Analista", "Editor", "Invitado"]
+        },
+        "createdAt": {"type": "string", "format": "date-time"},
+        "updatedAt": {"type": "string", "format": "date-time"}
+      },
+      "required": ["uid", "nombre", "correo", "rol", "createdAt", "updatedAt"]
+    },
+    "TeamDoc": {
+      "title": "TeamDoc",
+      "description": "Football club metadata and uniform color.",
+      "type": "object",
+      "properties": {
+        "id": {"type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$"},
+        "ownerId": {"type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$"},
+        "nombre": {"type": "string", "maxLength": 100},
+        "escudo": {"type": "string", "maxLength": 16},
+        "ciudad": {"type": "string", "maxLength": 80},
+        "categoria": {"type": "string", "maxLength": 80},
+        "entrenador": {"type": "string", "maxLength": 100},
+        "asistente": {"type": "string", "maxLength": 100},
+        "preparador": {"type": "string", "maxLength": 100},
+        "colorUniforme": {"type": "string", "maxLength": 16},
+        "createdAt": {"type": "string", "format": "date-time"},
+        "updatedAt": {"type": "string", "format": "date-time"}
+      },
+      "required": ["id", "ownerId", "nombre", "ciudad", "categoria", "entrenador", "colorUniforme", "createdAt", "updatedAt"]
+    },
+    "PlayerDoc": {
+      "title": "PlayerDoc",
+      "description": "Squad player profile linked to a team.",
+      "type": "object",
+      "properties": {
+        "id": {"type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$"},
+        "ownerId": {"type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$"},
+        "teamId": {"type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$"},
+        "nombre": {"type": "string", "maxLength": 120},
+        "numero": {"type": "number"},
+        "posicion": {"type": "string", "enum": ["POR", "DEF", "MED", "DEL"]},
+        "nacionalidad": {"type": "string", "maxLength": 80},
+        "pieDominante": {"type": "string", "enum": ["Derecho", "Izquierdo", "Ambos"]},
+        "estatura": {"type": "number"},
+        "peso": {"type": "number"},
+        "isStartingDefault": {"type": "boolean"},
+        "createdAt": {"type": "string", "format": "date-time"},
+        "updatedAt": {"type": "string", "format": "date-time"}
+      },
+      "required": ["id", "ownerId", "teamId", "nombre", "numero", "posicion", "nacionalidad", "pieDominante", "estatura", "peso", "isStartingDefault", "createdAt", "updatedAt"]
+    },
+    "MatchDoc": {
+      "title": "MatchDoc",
+      "description": "Match fixture, scoreboard, and live team possession seconds.",
+      "type": "object",
+      "properties": {
+        "id": {"type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$"},
+        "ownerId": {"type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$"},
+        "localTeamId": {"type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$"},
+        "visitorTeamId": {"type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$"},
+        "fecha": {"type": "string", "maxLength": 32},
+        "hora": {"type": "string", "maxLength": 16},
+        "estadio": {"type": "string", "maxLength": 120},
+        "estado": {"type": "string", "enum": ["scheduled", "live", "finished"]},
+        "clima": {"type": "string", "maxLength": 80},
+        "golesLocal": {"type": "number"},
+        "golesVisitante": {"type": "number"},
+        "possessionLocalSeconds": {"type": "number"},
+        "possessionVisitorSeconds": {"type": "number"},
+        "currentPeriod": {"type": "number"},
+        "periodDuration": {"type": "number"},
+        "createdAt": {"type": "string", "format": "date-time"},
+        "updatedAt": {"type": "string", "format": "date-time"}
+      },
+      "required": ["id", "ownerId", "localTeamId", "visitorTeamId", "fecha", "hora", "estadio", "estado", "golesLocal", "golesVisitante", "possessionLocalSeconds", "possessionVisitorSeconds", "currentPeriod", "periodDuration", "createdAt", "updatedAt"]
+    },
+    "LineupDoc": {
+      "title": "LineupDoc",
+      "description": "Match lineup roster per team.",
+      "type": "object",
+      "properties": {
+        "id": {"type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$"},
+        "ownerId": {"type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$"},
+        "matchId": {"type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$"},
+        "teamId": {"type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$"},
+        "players": {"type": "array"},
+        "createdAt": {"type": "string", "format": "date-time"},
+        "updatedAt": {"type": "string", "format": "date-time"}
+      },
+      "required": ["id", "ownerId", "matchId", "teamId", "players", "createdAt", "updatedAt"]
+    },
+    "MatchEventDoc": {
+      "title": "MatchEventDoc",
+      "description": "Spatial match event logged during a match.",
+      "type": "object",
+      "properties": {
+        "id": {"type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$"},
+        "ownerId": {"type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$"},
+        "matchId": {"type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$"},
+        "teamId": {"type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$"},
+        "playerId": {"type": "string", "maxLength": 128},
+        "minuto": {"type": "number"},
+        "segundo": {"type": "number"},
+        "periodo": {"type": "number"},
+        "tipo": {"type": "string", "maxLength": 64},
+        "resultado": {"type": "string", "enum": ["exito", "fallo", "neutral"]},
+        "x": {"type": "number"},
+        "y": {"type": "number"},
+        "jugadorRelacionadoId": {"type": "string", "maxLength": 128},
+        "notas": {"type": "string", "maxLength": 400},
+        "createdAt": {"type": "string", "format": "date-time"},
+        "updatedAt": {"type": "string", "format": "date-time"}
+      },
+      "required": ["id", "ownerId", "matchId", "teamId", "minuto", "segundo", "periodo", "tipo", "resultado", "createdAt", "updatedAt"]
+    },
+    "CatalogDoc": {
+      "title": "CatalogDoc",
+      "description": "Tactical event type configuration.",
+      "type": "object",
+      "properties": {
+        "id": {"type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$"},
+        "ownerId": {"type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$"},
+        "nombre": {"type": "string", "maxLength": 80},
+        "categoria": {"type": "string", "enum": ["attack", "defense", "discipline", "goalkeeper", "set_piece", "var"]},
+        "icon": {"type": "string", "maxLength": 40},
+        "color": {"type": "string", "maxLength": 16},
+        "requiereUbicacion": {"type": "boolean"},
+        "requiereJugadorObjetivo": {"type": "boolean"},
+        "modificaMarcador": {"type": "boolean"},
+        "sumaEstadisticas": {"type": "boolean"},
+        "createdAt": {"type": "string", "format": "date-time"},
+        "updatedAt": {"type": "string", "format": "date-time"}
+      },
+      "required": ["id", "ownerId", "nombre", "categoria", "icon", "color", "requiereUbicacion", "requiereJugadorObjetivo", "modificaMarcador", "sumaEstadisticas", "createdAt", "updatedAt"]
+    },
+    "ReportDoc": {
+      "title": "ReportDoc",
+      "description": "Saved AI tactical report for a match.",
+      "type": "object",
+      "properties": {
+        "id": {"type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$"},
+        "ownerId": {"type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$"},
+        "matchId": {"type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$"},
+        "focus": {"type": "string", "enum": ["tactical", "scouting", "journalistic", "defensive"]},
+        "content": {"type": "string", "maxLength": 20000},
+        "createdAt": {"type": "string", "format": "date-time"},
+        "updatedAt": {"type": "string", "format": "date-time"}
+      },
+      "required": ["id", "ownerId", "matchId", "focus", "content", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": {"$ref": "#/entities/UserProfile"},
+      "description": "User profile document owned by the authenticated user."
+    },
+    "/users/{userId}/teams/{teamId}": {
+      "schema": {"$ref": "#/entities/TeamDoc"},
+      "description": "Clubs owned by the authenticated user."
+    },
+    "/users/{userId}/players/{playerId}": {
+      "schema": {"$ref": "#/entities/PlayerDoc"},
+      "description": "Squad players owned by the authenticated user."
+    },
+    "/users/{userId}/matches/{matchId}": {
+      "schema": {"$ref": "#/entities/MatchDoc"},
+      "description": "Matches and live possession telemetry owned by the user."
+    },
+    "/users/{userId}/lineups/{lineupId}": {
+      "schema": {"$ref": "#/entities/LineupDoc"},
+      "description": "Lineup configurations for matches owned by the user."
+    },
+    "/users/{userId}/events/{eventId}": {
+      "schema": {"$ref": "#/entities/MatchEventDoc"},
+      "description": "Match events owned by the user."
+    },
+    "/users/{userId}/catalog/{catalogId}": {
+      "schema": {"$ref": "#/entities/CatalogDoc"},
+      "description": "Event catalog definitions owned by the user."
+    },
+    "/users/{userId}/reports/{reportId}": {
+      "schema": {"$ref": "#/entities/ReportDoc"},
+      "description": "AI tactical reports owned by the user."
+    }
+  }
+}

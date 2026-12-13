@@ -1,0 +1,41 @@
+sheet_title,PLANILLA DE PARTIDO
+team_a,Pernia F.C.
+team_b,Selección Rda
+match_date,2026-12-12
+match_time,15:00:00
+city,Pereira
+stadium,Mora Mora
+player_jersey_color,Blanco
+player_shorts_color,Verde
+player_socks_color,Blanco
+delegate,Willfredo Quintin Charry
+head_coach,Cristian Martinez
+assistant_coach,Carlos Cardona
+kinesiologist_assistant,Lina Garcia
+delegate_printed_name,Willfredo Quintin Ch.
+
+starting_players
+shirt_number,player_name
+12.0,David Maya
+6.0,Tomas Orejarena
+3.0,Juan Rivera
+14.0,Juan Jose Giraldo
+8.0,Emmanuel Martinez
+7.0,Jeronimo Maya
+18.0,Juan Esteban Lopez
+10.0,Santiago Espinoza
+17.0,Jhojan Andrey Martinez
+9.0,Jair Steven Maturana
+19.0,Emmanuel Marin
+
+substitutes
+shirt_number,player_name
+1.0,Jan Poul Marin
+2.0,Jeronimo Salcedo
+4.0,Alejandro Gomez
+20.0,Simon Gallego
+5.0,Matias Zabala
+15.0,Alvaro Hernandez
+16.0,Yowinson Bonilla
+11.0,Santiago Rincon
+13.0,Juan Manuel Serna

@@ -1,0 +1,332 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Global Helpers ---
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isOwner(userId) {
+      return isVerified() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isVerified() && request.auth.token.email == 'jfcortez@unitecnica.net';
+    }
+
+    function isOptString(data, key, maxLen) {
+      return !(key in data) || (data[key] is string && data[key].size() <= maxLen);
+    }
+
+    function isOptNumber(data, key, minVal, maxVal) {
+      return !(key in data) || ((data[key] is int || data[key] is float) && data[key] >= minVal && data[key] <= maxVal);
+    }
+
+    // --- Validation Blueprints ---
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'nombre', 'correo', 'rol', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'nombre', 'correo', 'rol', 'createdAt', 'updatedAt'])
+        && data.uid == userId
+        && data.nombre is string && data.nombre.size() >= 1 && data.nombre.size() <= 120
+        && data.correo is string && data.correo.size() >= 3 && data.correo.size() <= 160
+        && data.rol in ['Super Administrador', 'Administrador', 'Analista', 'Editor', 'Invitado']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidTeam(data, userId, teamId) {
+      return data.keys().hasAll(['id', 'ownerId', 'nombre', 'ciudad', 'categoria', 'entrenador', 'colorUniforme', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'ownerId', 'nombre', 'escudo', 'ciudad', 'categoria', 'entrenador', 'asistente', 'preparador', 'colorUniforme', 'createdAt', 'updatedAt'])
+        && data.id == teamId
+        && data.ownerId == userId
+        && data.nombre is string && data.nombre.size() >= 1 && data.nombre.size() <= 100
+        && data.ciudad is string && data.ciudad.size() <= 80
+        && data.categoria is string && data.categoria.size() <= 80
+        && data.entrenador is string && data.entrenador.size() <= 100
+        && data.colorUniforme is string && data.colorUniforme.size() <= 16
+        && isOptString(data, 'escudo', 16)
+        && isOptString(data, 'asistente', 100)
+        && isOptString(data, 'preparador', 100)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPlayer(data, userId, playerId) {
+      return data.keys().hasAll(['id', 'ownerId', 'teamId', 'nombre', 'numero', 'posicion', 'nacionalidad', 'pieDominante', 'estatura', 'peso', 'isStartingDefault', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'ownerId', 'teamId', 'nombre', 'numero', 'posicion', 'nacionalidad', 'pieDominante', 'estatura', 'peso', 'isStartingDefault', 'createdAt', 'updatedAt'])
+        && data.id == playerId
+        && data.ownerId == userId
+        && isValidId(data.teamId)
+        && data.nombre is string && data.nombre.size() >= 1 && data.nombre.size() <= 120
+        && (data.numero is int || data.numero is float) && data.numero >= 0 && data.numero <= 999
+        && data.posicion in ['POR', 'DEF', 'MED', 'DEL']
+        && data.nacionalidad is string && data.nacionalidad.size() <= 80
+        && data.pieDominante in ['Derecho', 'Izquierdo', 'Ambos']
+        && (data.estatura is int || data.estatura is float) && data.estatura >= 100 && data.estatura <= 240
+        && (data.peso is int || data.peso is float) && data.peso >= 30 && data.peso <= 160
+        && data.isStartingDefault is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidMatch(data, userId, matchId) {
+      return data.keys().hasAll(['id', 'ownerId', 'localTeamId', 'visitorTeamId', 'fecha', 'hora', 'estadio', 'estado', 'golesLocal', 'golesVisitante', 'possessionLocalSeconds', 'possessionVisitorSeconds', 'currentPeriod', 'periodDuration', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'ownerId', 'localTeamId', 'visitorTeamId', 'fecha', 'hora', 'estadio', 'estado', 'clima', 'golesLocal', 'golesVisitante', 'possessionLocalSeconds', 'possessionVisitorSeconds', 'currentPeriod', 'periodDuration', 'createdAt', 'updatedAt'])
+        && data.id == matchId
+        && data.ownerId == userId
+        && isValidId(data.localTeamId)
+        && isValidId(data.visitorTeamId)
+        && data.fecha is string && data.fecha.size() <= 32
+        && data.hora is string && data.hora.size() <= 16
+        && data.estadio is string && data.estadio.size() <= 120
+        && data.estado in ['scheduled', 'live', 'finished']
+        && isOptString(data, 'clima', 80)
+        && (data.golesLocal is int || data.golesLocal is float) && data.golesLocal >= 0 && data.golesLocal <= 99
+        && (data.golesVisitante is int || data.golesVisitante is float) && data.golesVisitante >= 0 && data.golesVisitante <= 99
+        && (data.possessionLocalSeconds is int || data.possessionLocalSeconds is float) && data.possessionLocalSeconds >= 0 && data.possessionLocalSeconds <= 14400
+        && (data.possessionVisitorSeconds is int || data.possessionVisitorSeconds is float) && data.possessionVisitorSeconds >= 0 && data.possessionVisitorSeconds <= 14400
+        && (data.currentPeriod is int || data.currentPeriod is float) && data.currentPeriod >= 1 && data.currentPeriod <= 6
+        && (data.periodDuration is int || data.periodDuration is float) && data.periodDuration >= 5 && data.periodDuration <= 90
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidLineup(data, userId, lineupId) {
+      return data.keys().hasAll(['id', 'ownerId', 'matchId', 'teamId', 'players', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'ownerId', 'matchId', 'teamId', 'players', 'createdAt', 'updatedAt'])
+        && data.id == lineupId
+        && data.ownerId == userId
+        && isValidId(data.matchId)
+        && isValidId(data.teamId)
+        && data.players is list && data.players.size() <= 30
+        && (data.players.size() == 0 || data.players[0] is map)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidEvent(data, userId, eventId) {
+      return data.keys().hasAll(['id', 'ownerId', 'matchId', 'teamId', 'minuto', 'segundo', 'periodo', 'tipo', 'resultado', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'ownerId', 'matchId', 'teamId', 'playerId', 'minuto', 'segundo', 'periodo', 'tipo', 'resultado', 'x', 'y', 'jugadorRelacionadoId', 'notas', 'createdAt', 'updatedAt'])
+        && data.id == eventId
+        && data.ownerId == userId
+        && isValidId(data.matchId)
+        && isValidId(data.teamId)
+        && isOptString(data, 'playerId', 128)
+        && (data.minuto is int || data.minuto is float) && data.minuto >= 0 && data.minuto <= 150
+        && (data.segundo is int || data.segundo is float) && data.segundo >= 0 && data.segundo <= 59
+        && (data.periodo is int || data.periodo is float) && data.periodo >= 1 && data.periodo <= 6
+        && data.tipo is string && data.tipo.size() >= 1 && data.tipo.size() <= 64
+        && data.resultado in ['exito', 'fallo', 'neutral']
+        && isOptNumber(data, 'x', 0, 100)
+        && isOptNumber(data, 'y', 0, 100)
+        && isOptString(data, 'jugadorRelacionadoId', 128)
+        && isOptString(data, 'notas', 400)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCatalog(data, userId, catalogId) {
+      return data.keys().hasAll(['id', 'ownerId', 'nombre', 'categoria', 'icon', 'color', 'requiereUbicacion', 'requiereJugadorObjetivo', 'modificaMarcador', 'sumaEstadisticas', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'ownerId', 'nombre', 'categoria', 'icon', 'color', 'requiereUbicacion', 'requiereJugadorObjetivo', 'modificaMarcador', 'sumaEstadisticas', 'createdAt', 'updatedAt'])
+        && data.id == catalogId
+        && data.ownerId == userId
+        && data.nombre is string && data.nombre.size() >= 1 && data.nombre.size() <= 80
+        && data.categoria in ['attack', 'defense', 'discipline', 'goalkeeper', 'set_piece', 'var']
+        && data.icon is string && data.icon.size() <= 40
+        && data.color is string && data.color.size() <= 16
+        && data.requiereUbicacion is bool
+        && data.requiereJugadorObjetivo is bool
+        && data.modificaMarcador is bool
+        && data.sumaEstadisticas is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidReport(data, userId, reportId) {
+      return data.keys().hasAll(['id', 'ownerId', 'matchId', 'focus', 'content', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'ownerId', 'matchId', 'focus', 'content', 'createdAt', 'updatedAt'])
+        && data.id == reportId
+        && data.ownerId == userId
+        && isValidId(data.matchId)
+        && data.focus in ['tactical', 'scouting', 'journalistic', 'defensive']
+        && data.content is string && data.content.size() >= 1 && data.content.size() <= 20000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // --- Collection Rules ---
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (incoming().rol != 'Super Administrador' || isAdmin());
+      allow update: if isValidId(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (isOwner(userId) && incoming().diff(existing()).affectedKeys().hasOnly(['nombre', 'updatedAt']))
+        );
+      allow delete: if isValidId(userId) && isAdmin();
+
+      match /teams/{teamId} {
+        allow list: if isOwner(userId) || isAdmin();
+        allow get: if isValidId(teamId) && (isOwner(userId) || isAdmin());
+        allow create: if isValidId(teamId)
+          && (isOwner(userId) || isAdmin())
+          && isValidTeam(incoming(), userId, teamId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(teamId)
+          && (isOwner(userId) || isAdmin())
+          && isValidTeam(incoming(), userId, teamId)
+          && incoming().id == existing().id
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time;
+        allow delete: if isValidId(teamId) && (isOwner(userId) || isAdmin());
+      }
+
+      match /players/{playerId} {
+        allow list: if isOwner(userId) || isAdmin();
+        allow get: if isValidId(playerId) && (isOwner(userId) || isAdmin());
+        allow create: if isValidId(playerId)
+          && (isOwner(userId) || isAdmin())
+          && isValidPlayer(incoming(), userId, playerId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(playerId)
+          && (isOwner(userId) || isAdmin())
+          && isValidPlayer(incoming(), userId, playerId)
+          && incoming().id == existing().id
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time;
+        allow delete: if isValidId(playerId) && (isOwner(userId) || isAdmin());
+      }
+
+      match /matches/{matchId} {
+        allow list: if isOwner(userId) || isAdmin();
+        allow get: if isValidId(matchId) && (isOwner(userId) || isAdmin());
+        allow create: if isValidId(matchId)
+          && (isOwner(userId) || isAdmin())
+          && isValidMatch(incoming(), userId, matchId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(matchId)
+          && (isOwner(userId) || isAdmin())
+          && isValidMatch(incoming(), userId, matchId)
+          && incoming().id == existing().id
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            isAdmin() ||
+            (existing().estado != 'finished' && incoming().diff(existing()).affectedKeys().hasOnly(['golesLocal', 'golesVisitante', 'possessionLocalSeconds', 'possessionVisitorSeconds', 'currentPeriod', 'estado', 'updatedAt']))
+          );
+        allow delete: if isValidId(matchId) && (isOwner(userId) || isAdmin());
+      }
+
+      match /lineups/{lineupId} {
+        allow list: if isOwner(userId) || isAdmin();
+        allow get: if isValidId(lineupId) && (isOwner(userId) || isAdmin());
+        allow create: if isValidId(lineupId)
+          && (isOwner(userId) || isAdmin())
+          && isValidLineup(incoming(), userId, lineupId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(lineupId)
+          && (isOwner(userId) || isAdmin())
+          && isValidLineup(incoming(), userId, lineupId)
+          && incoming().id == existing().id
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time;
+        allow delete: if isValidId(lineupId) && (isOwner(userId) || isAdmin());
+      }
+
+      match /events/{eventId} {
+        allow list: if isOwner(userId) || isAdmin();
+        allow get: if isValidId(eventId) && (isOwner(userId) || isAdmin());
+        allow create: if isValidId(eventId)
+          && (isOwner(userId) || isAdmin())
+          && isValidEvent(incoming(), userId, eventId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(eventId)
+          && (isOwner(userId) || isAdmin())
+          && isValidEvent(incoming(), userId, eventId)
+          && incoming().id == existing().id
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time;
+        allow delete: if isValidId(eventId) && (isOwner(userId) || isAdmin());
+      }
+
+      match /catalog/{catalogId} {
+        allow list: if isOwner(userId) || isAdmin();
+        allow get: if isValidId(catalogId) && (isOwner(userId) || isAdmin());
+        allow create: if isValidId(catalogId)
+          && (isOwner(userId) || isAdmin())
+          && isValidCatalog(incoming(), userId, catalogId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(catalogId)
+          && (isOwner(userId) || isAdmin())
+          && isValidCatalog(incoming(), userId, catalogId)
+          && incoming().id == existing().id
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time;
+        allow delete: if isValidId(catalogId) && (isOwner(userId) || isAdmin());
+      }
+
+      match /reports/{reportId} {
+        allow list: if isOwner(userId) || isAdmin();
+        allow get: if isValidId(reportId) && (isOwner(userId) || isAdmin());
+        allow create: if isValidId(reportId)
+          && (isOwner(userId) || isAdmin())
+          && isValidReport(incoming(), userId, reportId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(reportId)
+          && (isOwner(userId) || isAdmin())
+          && isValidReport(incoming(), userId, reportId)
+          && incoming().id == existing().id
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time;
+        allow delete: if isValidId(reportId) && (isOwner(userId) || isAdmin());
+      }
+    }
+  }
+}
